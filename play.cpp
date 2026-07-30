@@ -1,5 +1,6 @@
 #include "include/buildings.h"
 #include "include/game_data.h"
+#include "include/turn_func.h"
 #include <iostream>
 #include <memory>
 #include <ostream>
@@ -8,7 +9,7 @@ using namespace std;
 
 int main() {
   game::avai_building.push_back(make_unique<House>());
-  game::pop_cap -= 250;
+  game::build_slots = std::vector<std::queue<std::unique_ptr<Building>>>(3);
 
   do {
     cout << "Enter Your Choice. \n n for next Turn \n c for change growth \n "
@@ -16,14 +17,12 @@ int main() {
     cin >> game::choice;
     switch (game::choice) {
     case 'n':
-      game::population =
-          game::population + (game::population * (game::growth / 100));
-      game::counter++;
-      if (game::population > game::pop_cap) {
-        game::population = game::pop_cap;
-      }
+      turn();
       cout << "Population: " << game::population
-           << "\tNo. of Turns: " << game::counter << "\n\n\n";
+           << "\tNo. of Turns: " << game::counter << "\nMoney: " << game::money
+           << "\nNumber of buildings built: " << game::buildings.size()
+           << "\nBuildings in Queue"
+           << game::build_queue.size() + game::build_slots.size() << "\n\n\n";
       break;
     case 'c':
       cout << "Enter a new Growth:";
@@ -37,8 +36,10 @@ int main() {
       cin >> game::int_choice;
       switch (game::int_choice) {
       case 1:
-        game::buildings.push_back(make_unique<House>());
+        game::build_queue.push(make_unique<House>());
         break;
+      default:
+        cout << "Invalid Choice";
       }
       break;
     default:
