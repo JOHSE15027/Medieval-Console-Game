@@ -19,6 +19,7 @@ public:
   virtual int getLevel() const = 0;
   virtual void build() = 0;
   virtual void setProperties() = 0;
+  virtual void update_build() = 0;
   virtual void print(std::ostream &os) const;
   friend std::ostream &operator<<(std::ostream &os, const Building &b);
 };
@@ -34,6 +35,7 @@ public:
   int getCount() const override;
   int getLevel() const override;
   void setProperties() override;
+  void update_build() override;
   void build() override;
   void print(std::ostream &os) const override;
 };

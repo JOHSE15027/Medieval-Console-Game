@@ -1,6 +1,7 @@
 #pragma once
 #include "buildings.h"
 #include <memory>
+#include <queue>
 #include <vector>
 using namespace std;
 
@@ -19,4 +20,6 @@ inline int counter = 0;
 
 inline vector<unique_ptr<Building>> avai_building;
 inline vector<unique_ptr<Building>> buildings;
+inline queue<unique_ptr<Building>> build_queue;
+inline vector<queue<unique_ptr<Building>>> build_slots;
 } // namespace game
