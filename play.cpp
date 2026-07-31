@@ -21,7 +21,7 @@ int main() {
       cout << "Population: " << game::population
            << "\tNo. of Turns: " << game::counter << "\nMoney: " << game::money
            << "\nNumber of buildings built: " << game::buildings.size()
-           << "\nBuildings in Queue"
+           << "\nBuildings in Queue: "
            << game::build_queue.size() + game::build_slots.size() << "\n\n\n";
       break;
     case 'c':
