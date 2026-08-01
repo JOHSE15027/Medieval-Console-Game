@@ -1,4 +1,3 @@
-#include <cstdint>
 #ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #endif
@@ -26,19 +25,16 @@ void UI::init() {
 }
 
 void UI::clearscreen() {
-  DWORD chars_written;
   cursor_pos = {0, 0};
-  DWORD cell_count = csbi.dwSize.X * csbi.dwSize.Y;
 
-  FillConsoleOutputCharacterA(console, ' ', cell_count, cursor_pos,
-                              &chars_written);
+  // 1. Apply the custom background color before clearing
+  std::cout << "\x1b[48;2;" << (int)default_bg_color.r << ";"
+            << (int)default_bg_color.g << ";" << (int)default_bg_color.b << "m";
 
-  FillConsoleOutputAttribute(console, default_attributes, cell_count,
-                             cursor_pos, &chars_written);
+  // 2. Clear entire screen (2J), clear scrollback (3J), move cursor to home (H)
+  std::cout << "\x1b[2J\x1b[3J\x1b[H" << std::flush;
 
   set_cursor_pos(0, 0);
-
-  std::cout << "\x1b[3J" << std::flush;
 }
 
 void UI::refresh() {
@@ -66,6 +62,8 @@ void UI::set_cursor_pos(int x, int y) {
   SetConsoleCursorPosition(console, cursor_pos);
 }
 
+void UI::set_default_bg_color(RGB bg) { default_bg_color = bg; }
+
 void UI::set_color(RGB fg, RGB bg) {
   // \x1b[38;2;R;G;Bm -> Sets Foreground RGB
   // \x1b[48;2;R;G;Bm -> Sets Background RGB
@@ -76,7 +74,41 @@ void UI::set_color(RGB fg, RGB bg) {
 }
 
 void UI::reset_color() {
-  std::cout << "\x1b[0m"; // Resets text attributes and background colors
+  // \x1b[0m resets all formatting to terminal defaults (usually black
+  // background)
+  std::cout << "\x1b[0m";
+
+  // Immediately re-apply our custom default background color so the
+  // next printed text doesn't accidentally have a black background!
+  std::cout << "\x1b[48;2;" << (int)default_bg_color.r << ";"
+            << (int)default_bg_color.g << ";" << (int)default_bg_color.b << "m";
+}
+
+bool UI::set_font(const wchar_t *font_name, short font_height,
+                  short font_weight) {
+  CONSOLE_FONT_INFOEX cfi;
+
+  // CRITICAL: cbSize MUST be set to sizeof(CONSOLE_FONT_INFOEX),
+  // otherwise SetCurrentConsoleFontEx will fail silently!
+  cfi.cbSize = sizeof(CONSOLE_FONT_INFOEX);
+  cfi.nFont = 0;
+  cfi.dwFontSize.X = 0; // Let Windows calculate character width automatically
+  cfi.dwFontSize.Y = font_height; // Character height in pixels
+  cfi.FontFamily = FF_DONTCARE;
+  cfi.FontWeight = font_weight; // e.g., FW_NORMAL (400) or FW_BOLD (700)
+
+  // Copy the font face name into the wide-character array
+  wcscpy_s(cfi.FaceName, font_name);
+
+  // Apply the font to the console handle
+  BOOL result = SetCurrentConsoleFontEx(console, FALSE, &cfi);
+
+  if (result) {
+    // Recalculate window grid width & height since character size changed
+    refresh();
+  }
+
+  return result != 0;
 }
 
 static std::vector<std::string> get_lines(const std::string &text) {
@@ -133,27 +165,27 @@ void UI::printc(const std::string text, int x_offset, int y_offset) {
   }
 }
 
+/*
 void render_player_hud() {
-  UI::init();
   UI::clearscreen();
 
   // Title / Header in Royal Gold on Dark Panel
-  UI::set_color(UI::Pal::RoyalGold, UI::Pal::Obsidian);
+  UI::set_color(UI::Pal::RoyalGold);
   UI::printc("=== CHARACTER STATUS ===", 0, 1);
 
   // Health Bar
-  UI::set_color(UI::Pal::Crimson, UI::Pal::Shadow);
+  UI::set_color(UI::Pal::Crimson);
   UI::printr("HP: [████████░░] 80/100", 4, 4);
 
   // Mana Bar
-  UI::set_color(UI::Pal::ArcaneBlue, UI::Pal::Shadow);
+  UI::set_color(UI::Pal::ArcaneBlue);
   UI::printr("MP: [██████████] 50/50", 4, 5);
 
   // Equipment Drop Notice using Item Rarity
-  UI::set_color(UI::Pal::Parchment, UI::Pal::Shadow);
+  UI::set_color(UI::Pal::Parchment);
   UI::printc("Looted: ", -4, -2);
 
-  UI::set_color(UI::Pal::Epic, UI::Pal::Shadow);
+  UI::set_color(UI::Pal::Epic);
   UI::printc("Shadowforged Greatsword", 12, -2);
 
   UI::reset_color();
@@ -161,8 +193,14 @@ void render_player_hud() {
 int main() {
   char choice = 'r';
   UI::init();
+  UI::set_font(L"Cascadia Code", 22, FW_BOLD);
+  UI::set_default_bg_color(UI::Pal::Shadow);
+  while (choice != 'q') {
 
-  render_player_hud();
+    render_player_hud();
+    std::cin >> choice;
+  }
   getchar();
   return 0;
 }
+*/

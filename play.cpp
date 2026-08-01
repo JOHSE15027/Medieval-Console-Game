@@ -1,6 +1,8 @@
 #include "include/buildings.h"
+#include "include/display.h"
 #include "include/game_data.h"
 #include "include/turn_func.h"
+#include "include/ui.h"
 #include <iostream>
 #include <memory>
 #include <ostream>
@@ -8,6 +10,7 @@
 using namespace std;
 
 int main() {
+  UI::init();
   game::avai_building.push_back(make_unique<House>());
   game::build_slots = std::vector<std::queue<std::unique_ptr<Building>>>(3);
 
@@ -18,11 +21,14 @@ int main() {
     switch (game::choice) {
     case 'n':
       turn();
-      cout << "Population: " << game::population
-           << "\tNo. of Turns: " << game::counter << "\nMoney: " << game::money
-           << "\nNumber of buildings built: " << game::buildings.size()
-           << "\nBuildings in Queue: "
-           << game::build_queue.size() + game::build_slots.size() << "\n\n\n";
+      Display::home();
+      // cout << "Population: " << game::population
+      //      << "\tNo. of Turns: " << game::counter << "\nMoney: " <<
+      //      game::money
+      //      << "\nNumber of buildings built: " << game::buildings.size()
+      //      << "\nBuildings in Queue: "
+      //      << game::build_queue.size() + game::build_slots.size() <<
+      //      "\n\n\n";
       break;
     case 'c':
       cout << "Enter a new Growth:";
