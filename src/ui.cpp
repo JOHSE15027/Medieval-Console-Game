@@ -1,3 +1,4 @@
+#include <cstdint>
 #ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #endif
@@ -11,7 +12,11 @@
 void UI::init() {
   console = GetStdHandle(STD_OUTPUT_HANDLE);
 
-  // Enable Virtual Terminal Processing (for ANSI/VT escape sequences)
+  SetConsoleOutputCP(CP_UTF8);
+  SetConsoleCP(CP_UTF8);
+
+  // Enable Virtual Terminal Processing (for ANSI/VT escape sequences,
+  // and 24-bit Color)
   DWORD dwMode = 0;
   GetConsoleMode(console, &dwMode);
   dwMode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
@@ -61,18 +66,17 @@ void UI::set_cursor_pos(int x, int y) {
   SetConsoleCursorPosition(console, cursor_pos);
 }
 
-void UI::set_color(Color fg, Color bg) {
-  WORD fg_attr = static_cast<WORD>(fg);
-  WORD bg_attr = static_cast<WORD>(bg)
-                 << 4; // Shift left by 4 bits for background
-
-  // Combine foreground and background bitmasks using bitwise OR
-  SetConsoleTextAttribute(console, fg_attr | bg_attr);
+void UI::set_color(RGB fg, RGB bg) {
+  // \x1b[38;2;R;G;Bm -> Sets Foreground RGB
+  // \x1b[48;2;R;G;Bm -> Sets Background RGB
+  std::cout << "\x1b[38;2;" << (int)fg.r << ";" << (int)fg.g << ";" << (int)fg.b
+            << "m"
+            << "\x1b[48;2;" << (int)bg.r << ";" << (int)bg.g << ";" << (int)bg.b
+            << "m";
 }
 
 void UI::reset_color() {
-  // Restore initial active color palette
-  SetConsoleTextAttribute(console, default_attributes);
+  std::cout << "\x1b[0m"; // Resets text attributes and background colors
 }
 
 static std::vector<std::string> get_lines(const std::string &text) {
@@ -129,43 +133,36 @@ void UI::printc(const std::string text, int x_offset, int y_offset) {
   }
 }
 
+void render_player_hud() {
+  UI::init();
+  UI::clearscreen();
+
+  // Title / Header in Royal Gold on Dark Panel
+  UI::set_color(UI::Pal::RoyalGold, UI::Pal::Obsidian);
+  UI::printc("=== CHARACTER STATUS ===", 0, 1);
+
+  // Health Bar
+  UI::set_color(UI::Pal::Crimson, UI::Pal::Shadow);
+  UI::printr("HP: [████████░░] 80/100", 4, 4);
+
+  // Mana Bar
+  UI::set_color(UI::Pal::ArcaneBlue, UI::Pal::Shadow);
+  UI::printr("MP: [██████████] 50/50", 4, 5);
+
+  // Equipment Drop Notice using Item Rarity
+  UI::set_color(UI::Pal::Parchment, UI::Pal::Shadow);
+  UI::printc("Looted: ", -4, -2);
+
+  UI::set_color(UI::Pal::Epic, UI::Pal::Shadow);
+  UI::printc("Shadowforged Greatsword", 12, -2);
+
+  UI::reset_color();
+}
 int main() {
   char choice = 'r';
   UI::init();
-  // while (choice != 'q') {
-  //   UI::refresh();
-  //
-  //   std::string r =
-  //       "This is on the right.\nIs it?\nNo way Gentlemen,\n I am learning.";
-  //   std::string l =
-  //       "Even child can do this,\nRight?\nBullshit my classmates can "
-  //       "\nstruggle to do this.";
-  //   std::string c =
-  //       "Wow is it on the top \nor bottom?\nOnly God Know the Truth.";
-  //
-  //   UI::printr(r);
-  //   UI::set_color(UI::Color::BRIGHT_WHITE, UI::Color::BLUE);
-  //   UI::printc(c);
-  //   UI::printl(l);
-  //   UI::set_color(UI::Color::BRIGHT_RED, UI::Color::BRIGHT_BLACK);
-  //   UI::printr(r, 0, -1);
-  //   UI::printc(c, 0, -2);
-  //   UI::set_color(UI::Color::MAGENTA, UI::Color::GREEN);
-  //   UI::printl(l, 5, -1);
-  //   UI::reset_color();
-  //   std::cin >> choice;
-  // }
-  UI::Color f;
-  UI::Color b;
-  for (int i = 0; i < 16; i++) {
-    for (int j = 0; j < 16; j++) {
-      f = UI::Color(i);
-      b = UI::Color(j);
-      UI::set_color(f, b);
-      std::cout << " " << 2.i << ',' << 2.j;
-    }
-    std::cout << std::endl;
-  }
+
+  render_player_hud();
   getchar();
   return 0;
 }
