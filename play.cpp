@@ -15,20 +15,12 @@ int main() {
   game::build_slots = std::vector<std::queue<std::unique_ptr<Building>>>(3);
 
   do {
-    cout << "Enter Your Choice. \n n for next Turn \n c for change growth \n "
-            "b for buildings \n q for quit \n\n";
+    Display::home();
     cin >> game::choice;
     switch (game::choice) {
     case 'n':
       turn();
       Display::home();
-      // cout << "Population: " << game::population
-      //      << "\tNo. of Turns: " << game::counter << "\nMoney: " <<
-      //      game::money
-      //      << "\nNumber of buildings built: " << game::buildings.size()
-      //      << "\nBuildings in Queue: "
-      //      << game::build_queue.size() + game::build_slots.size() <<
-      //      "\n\n\n";
       break;
     case 'c':
       cout << "Enter a new Growth:";
