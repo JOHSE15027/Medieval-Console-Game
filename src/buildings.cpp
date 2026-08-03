@@ -50,6 +50,6 @@ void House::update_build() {
 }
 void House::build() { game::pop_cap += pop_per_house; }
 void House::print(std::ostream &os) const {
-  os << "Name: House\t Cost: " << getCost()
-     << "\t Pop cap increase: " << pop_per_house;
+  os << "Name: House  Cost: " << getCost()
+     << "  Pop cap increase: " << pop_per_house;
 }

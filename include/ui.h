@@ -78,7 +78,10 @@ void reset_color();
 bool set_font(const wchar_t *font_name, short font_height = 20,
               short font_weight = FW_NORMAL);
 
-void printr(const std::string text, int x_offset = 0, int y_offset = 0);
-void printl(const std::string text, int x_offset = 0, int y_offset = 0);
-void printc(const std::string text, int x_offset = 0, int y_offset = 0);
+void printr(const std::string text, int x_offset = 0, int y_offset = 0,
+            char type = 'd');
+void printl(const std::string text, int x_offset = 0, int y_offset = 0,
+            char type = 'd');
+void printc(const std::string text, int x_offset = 0, int y_offset = 0,
+            char type = 'd');
 } // namespace UI

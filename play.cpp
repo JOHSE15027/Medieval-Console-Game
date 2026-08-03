@@ -14,13 +14,12 @@ int main() {
   game::avai_building.push_back(make_unique<House>());
   game::build_slots = std::vector<std::queue<std::unique_ptr<Building>>>(3);
 
+  Display::home();
   do {
-    Display::home();
     cin >> game::choice;
     switch (game::choice) {
     case 'n':
       turn();
-      Display::home();
       break;
     case 'c':
       cout << "Enter a new Growth:";
@@ -39,6 +38,7 @@ int main() {
       default:
         cout << "Invalid Choice";
       }
+      Display::home();
       break;
     default:
       cout << "Wrong choice";

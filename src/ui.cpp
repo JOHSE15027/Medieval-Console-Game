@@ -3,7 +3,6 @@
 #endif
 
 #include "../include/ui.h"
-#include <cstdio>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -21,6 +20,7 @@ void UI::init() {
   dwMode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
   SetConsoleMode(console, dwMode);
 
+  set_default_bg_color(UI::Pal::Shadow);
   refresh();
 }
 
@@ -132,75 +132,51 @@ static int resolve_y(int y_offset, int total_lines, int height) {
   return 0; // Default fallback
 }
 
-void UI::printr(const std::string text, int x_offset, int y_offset) {
+static int max_length(const std::vector<std::string> &lines) {
+  int max = 0;
+  for (const auto &line : lines) {
+    if (max < line.length()) {
+      max = line.length();
+    }
+  }
+  return max;
+}
+
+void UI::printr(const std::string text, int x_offset, int y_offset, char type) {
   std::vector<std::string> lines = get_lines(text);
   int y = resolve_y(y_offset, lines.size(), height);
+  int max = max_length(lines);
 
   for (const auto &line : lines) {
-    int x = width - line.length() + x_offset;
+    int x = width - max + x_offset;
     set_cursor_pos(x, y++);
-    std::cout << line;
+    std::string fillend(max - line.length(), ' ');
+    std::cout << line << fillend;
   }
 }
 
-void UI::printl(const std::string text, int x_offset, int y_offset) {
+void UI::printl(const std::string text, int x_offset, int y_offset, char type) {
   std::vector<std::string> lines = get_lines(text);
   int y = resolve_y(y_offset, lines.size(), height);
+  int max = max_length(lines);
 
   for (const auto &line : lines) {
     int x = x_offset;
     set_cursor_pos(x, y++);
-    std::cout << line;
+    std::string fillend(max - line.length(), ' ');
+    std::cout << line << fillend;
   }
 }
 
-void UI::printc(const std::string text, int x_offset, int y_offset) {
+void UI::printc(const std::string text, int x_offset, int y_offset, char type) {
   std::vector<std::string> lines = get_lines(text);
   int y = resolve_y(y_offset, lines.size(), height);
+  int max = max_length(lines);
 
   for (const auto &line : lines) {
-    int x = ((width - (int)line.length()) / 2) + x_offset;
+    int x = ((width - (int)max) / 2) + x_offset;
     set_cursor_pos(x, y++);
-    std::cout << line;
+    std::string fillend((max - line.length()) / 2, ' ');
+    std::cout << fillend << line << fillend;
   }
 }
-
-/*
-void render_player_hud() {
-  UI::clearscreen();
-
-  // Title / Header in Royal Gold on Dark Panel
-  UI::set_color(UI::Pal::RoyalGold);
-  UI::printc("=== CHARACTER STATUS ===", 0, 1);
-
-  // Health Bar
-  UI::set_color(UI::Pal::Crimson);
-  UI::printr("HP: [████████░░] 80/100", 4, 4);
-
-  // Mana Bar
-  UI::set_color(UI::Pal::ArcaneBlue);
-  UI::printr("MP: [██████████] 50/50", 4, 5);
-
-  // Equipment Drop Notice using Item Rarity
-  UI::set_color(UI::Pal::Parchment);
-  UI::printc("Looted: ", -4, -2);
-
-  UI::set_color(UI::Pal::Epic);
-  UI::printc("Shadowforged Greatsword", 12, -2);
-
-  UI::reset_color();
-}
-int main() {
-  char choice = 'r';
-  UI::init();
-  UI::set_font(L"Cascadia Code", 22, FW_BOLD);
-  UI::set_default_bg_color(UI::Pal::Shadow);
-  while (choice != 'q') {
-
-    render_player_hud();
-    std::cin >> choice;
-  }
-  getchar();
-  return 0;
-}
-*/
