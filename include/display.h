@@ -2,9 +2,6 @@
 
 #include "buildings.h"
 #include "game_data.h"
-#include "ui.h"
-#include <memory>
-#include <string>
 #include <vector>
 
 namespace Display {

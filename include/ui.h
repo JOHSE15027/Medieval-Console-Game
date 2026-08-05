@@ -72,7 +72,7 @@ void refresh(); // refresh() -> refreshs the console, csbi, width, and height.
 void set_cursor_pos(int x, int y);
 
 void set_default_bg_color(RGB bg);
-void set_color(RGB fg, RGB bg = default_bg_color);
+void set_color(RGB fg, RGB bg = default_bg_color, char temp = 'n');
 void reset_color();
 
 bool set_font(const wchar_t *font_name, short font_height = 20,

@@ -1,3 +1,4 @@
+#include "game_data.h"
 #ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #endif
@@ -64,7 +65,11 @@ void UI::set_cursor_pos(int x, int y) {
 
 void UI::set_default_bg_color(RGB bg) { default_bg_color = bg; }
 
-void UI::set_color(RGB fg, RGB bg) {
+void UI::set_color(RGB fg, RGB bg, char temp) {
+  if (temp != 't') {
+    game::cur_fg = fg;
+    game::cur_bg = bg;
+  }
   // \x1b[38;2;R;G;Bm -> Sets Foreground RGB
   // \x1b[48;2;R;G;Bm -> Sets Background RGB
   std::cout << "\x1b[38;2;" << (int)fg.r << ";" << (int)fg.g << ";" << (int)fg.b
@@ -150,8 +155,18 @@ void UI::printr(const std::string text, int x_offset, int y_offset, char type) {
   for (const auto &line : lines) {
     int x = width - max + x_offset;
     set_cursor_pos(x, y++);
+    if (type == 'a') {
+      game::cur_action++;
+      if (game::cur_action == game::sel_action && game::sel_action != 0) {
+        set_color(UI::Pal::Bronze, UI::Pal::ArcaneBlue, 't');
+        game::action_char = line[1];
+      }
+    }
     std::string fillend(max - line.length(), ' ');
     std::cout << line << fillend;
+    if (game::cur_action == game::sel_action && game::sel_action != 0) {
+      set_color(game::cur_fg, game::cur_bg);
+    }
   }
 }
 
@@ -163,8 +178,18 @@ void UI::printl(const std::string text, int x_offset, int y_offset, char type) {
   for (const auto &line : lines) {
     int x = x_offset;
     set_cursor_pos(x, y++);
+    if (type == 'a') {
+      game::cur_action++;
+      if (game::cur_action == game::sel_action && game::sel_action != 0) {
+        set_color(UI::Pal::Bronze, UI::Pal::ArcaneBlue, 't');
+        game::action_char = line[1];
+      }
+    }
     std::string fillend(max - line.length(), ' ');
     std::cout << line << fillend;
+    if (game::cur_action == game::sel_action && game::sel_action != 0) {
+      set_color(game::cur_fg, game::cur_bg);
+    }
   }
 }
 

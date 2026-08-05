@@ -19,19 +19,15 @@ void update_building() {
     }
   }
 
-  std::vector<Building *> built;
   for (std::queue<unique_ptr<Building>> &q : game::build_slots) {
     if (!q.empty()) {
       q.front()->update_build();
       if (q.front()->getTime() == 0) {
-        built.push_back(q.front().get());
+        game::just_built.push_back(q.front().get());
         game::buildings.push_back(std::move(q.front()));
         q.pop();
       }
     }
-  }
-  if (!built.empty()) {
-    Display::buildings_built(built);
   }
 }
 
@@ -49,9 +45,9 @@ void update_money() {
 }
 
 void turn() {
-  Display::home();
   update_building();
   update_population();
   update_money();
+  Display::home();
   game::counter++;
 }
