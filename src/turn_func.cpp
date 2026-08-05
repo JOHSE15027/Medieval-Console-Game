@@ -1,6 +1,7 @@
 #include "../include/turn_func.h"
+#include "../include/display.h"
 #include "../include/game_data.h"
-#include <iostream>
+#include "buildings.h"
 #include <memory>
 #include <queue>
 #include <vector>
@@ -22,7 +23,7 @@ void update_building() {
     if (!q.empty()) {
       q.front()->update_build();
       if (q.front()->getTime() == 0) {
-        std::cout << "\nBuilding built: " << *q.front() << std::endl;
+        game::just_built.push_back(q.front().get());
         game::buildings.push_back(std::move(q.front()));
         q.pop();
       }
@@ -47,5 +48,6 @@ void turn() {
   update_building();
   update_population();
   update_money();
+  Display::home();
   game::counter++;
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "buildings.h"
+#include "ui.h"
 #include <memory>
 #include <queue>
 #include <vector>
@@ -11,15 +12,23 @@ namespace game {
 inline double population = 1000;
 inline double pop_cap = 1500;
 inline double growth = 5;
-inline char choice = 'q';
-inline int int_choice = 0;
+inline char choice = 'r';
+inline char char_choice = '0';
 inline double money = 1000;
 inline double production = population / 10.0;
 inline double tax = 5;
 inline int counter = 0;
+inline int cur_action = 0;
+inline int sel_action = 2;
+inline int max_action = 0;
+inline char action_char = 'r';
+
+inline UI::RGB cur_fg;
+inline UI::RGB cur_bg;
 
 inline vector<unique_ptr<Building>> avai_building;
 inline vector<unique_ptr<Building>> buildings;
 inline queue<unique_ptr<Building>> build_queue;
 inline vector<queue<unique_ptr<Building>>> build_slots;
+inline vector<Building *> just_built;
 } // namespace game
