@@ -1,13 +1,22 @@
-#include "game_data.h"
 #ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #endif
 
 #include "../include/ui.h"
+#include "../include/game_data.h"
+#include "../include/palette.h"
+#include <chrono>
+#include <format>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
 
+void UI::update_dimensions() {
+  GetConsoleScreenBufferInfo(UI::console, &UI::csbi);
+  UI::width = UI::csbi.srWindow.Right - UI::csbi.srWindow.Left + 1;
+  UI::height = UI::csbi.srWindow.Bottom - UI::csbi.srWindow.Top + 1;
+}
 void UI::init() {
   console = GetStdHandle(STD_OUTPUT_HANDLE);
 
@@ -20,48 +29,70 @@ void UI::init() {
   GetConsoleMode(console, &dwMode);
   dwMode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
   SetConsoleMode(console, dwMode);
+  UI::clear_buffer();
+  std::cout << "\x1b[?1049h\x1b[?25l" << std::flush;
 
-  set_default_bg_color(UI::Pal::Shadow);
-  refresh();
+  set_default_bg_color(Pal::Shadow);
+  update_dimensions();
 }
 
-void UI::clearscreen() {
-  cursor_pos = {0, 0};
+void UI::clear_buffer() {
+  render_buffer.str("");
+  render_buffer.clear();
 
-  // 1. Apply the custom background color before clearing
-  std::cout << "\x1b[48;2;" << (int)default_bg_color.r << ";"
-            << (int)default_bg_color.g << ";" << (int)default_bg_color.b << "m";
-
-  // 2. Clear entire screen (2J), clear scrollback (3J), move cursor to home (H)
-  std::cout << "\x1b[2J\x1b[3J\x1b[H" << std::flush;
-
-  set_cursor_pos(0, 0);
+  // Apply background and clear screen VT codes to the buffer
+  render_buffer << std::format("\x1b[48;2;{};{};{}m", default_bg_color.r,
+                               default_bg_color.g, default_bg_color.b);
+  render_buffer << "\x1b[2J\x1b[3J\x1b[H";
 }
 
-void UI::refresh() {
-  // refresh() -> refreshs the console, csbi, width, height,
-  // and clears console window.
-  console = GetStdHandle(STD_OUTPUT_HANDLE);
-  GetConsoleScreenBufferInfo(console, &csbi);
+void UI::cleanup() {
+  // 1. Return to Main Screen Buffer (?1049l)
+  // 2. Show the cursor again (?25h)
+  // 3. Reset colors (0m)
+  std::cout << "\x1b[?1049l\x1b[?25h\x1b[0m" << std::flush;
+}
 
-  width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
-  height = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+void UI::render() {
+  auto start_time = std::chrono::high_resolution_clock::now();
+  UI::clear_buffer();
 
-  COORD new_buffer_size = {(SHORT)width, (SHORT)height};
-  SetConsoleScreenBufferSize(console, new_buffer_size);
-  // Capture initial color palette defaults on first launch
-  static bool first_run = true;
-  if (first_run) {
-    default_attributes = csbi.wAttributes;
-    first_run = false;
+  game::cur_action = 0;
+  game::sel_action = game::sel_action % (game::max_action + 1);
+  if (game::sel_action == 0)
+    game::sel_action = 1;
+  if (!game::update_stack.empty()) {
+    for (const auto &update : game::update_stack) {
+      update->game_action();
+    }
   }
-  clearscreen();
+  // Render from bottom to top
+  for (const auto &view : game::view_stack) {
+    view->draw();
+  }
+
+  game::update_stack.clear();
+  // Action cursor logic
+  game::max_action = game::cur_action;
+  // Push the entire buffer to the console at once
+  std::cout << render_buffer.str() << std::flush;
+
+  auto end_time = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::microseconds>(
+      end_time - start_time);
+
+  // Optional: Print the render time at the very bottom of the screen instantly
+  std::cout << std::format("\x1b[{};1H\x1b[0mRender Time: {} us", height,
+                           duration.count());
+  hide_cursor();
 }
 
 void UI::set_cursor_pos(int x, int y) {
-  cursor_pos = {(short)x, (short)y};
-  SetConsoleCursorPosition(console, cursor_pos);
+  render_buffer << std::format("\x1b[{};{}H", y + 1, x + 1);
 }
+
+void UI::show_cursor() { std::cout << "\x1b[?25h"; }
+void UI::hide_cursor() { std::cout << "\x1b[?25l"; }
 
 void UI::set_default_bg_color(RGB bg) { default_bg_color = bg; }
 
@@ -72,21 +103,22 @@ void UI::set_color(RGB fg, RGB bg, char temp) {
   }
   // \x1b[38;2;R;G;Bm -> Sets Foreground RGB
   // \x1b[48;2;R;G;Bm -> Sets Background RGB
-  std::cout << "\x1b[38;2;" << (int)fg.r << ";" << (int)fg.g << ";" << (int)fg.b
-            << "m"
-            << "\x1b[48;2;" << (int)bg.r << ";" << (int)bg.g << ";" << (int)bg.b
-            << "m";
+  render_buffer << "\x1b[38;2;" << (int)fg.r << ";" << (int)fg.g << ";"
+                << (int)fg.b << "m"
+                << "\x1b[48;2;" << (int)bg.r << ";" << (int)bg.g << ";"
+                << (int)bg.b << "m";
 }
 
 void UI::reset_color() {
   // \x1b[0m resets all formatting to terminal defaults (usually black
   // background)
-  std::cout << "\x1b[0m";
+  render_buffer << "\x1b[0m";
 
   // Immediately re-apply our custom default background color so the
   // next printed text doesn't accidentally have a black background!
-  std::cout << "\x1b[48;2;" << (int)default_bg_color.r << ";"
-            << (int)default_bg_color.g << ";" << (int)default_bg_color.b << "m";
+  render_buffer << "\x1b[48;2;" << (int)default_bg_color.r << ";"
+                << (int)default_bg_color.g << ";" << (int)default_bg_color.b
+                << "m";
 }
 
 bool UI::set_font(const wchar_t *font_name, short font_height,
@@ -109,8 +141,7 @@ bool UI::set_font(const wchar_t *font_name, short font_height,
   BOOL result = SetCurrentConsoleFontEx(console, FALSE, &cfi);
 
   if (result) {
-    // Recalculate window grid width & height since character size changed
-    refresh();
+    update_dimensions();
   }
 
   return result != 0;
@@ -158,12 +189,12 @@ void UI::printr(const std::string text, int x_offset, int y_offset, char type) {
     if (type == 'a') {
       game::cur_action++;
       if (game::cur_action == game::sel_action && game::sel_action != 0) {
-        set_color(UI::Pal::Bronze, UI::Pal::ArcaneBlue, 't');
+        set_color(Pal::Bronze, Pal::ArcaneBlue, 't');
         game::action_char = line[1];
       }
     }
     std::string fillend(max - line.length(), ' ');
-    std::cout << line << fillend;
+    render_buffer << line << fillend;
     if (game::cur_action == game::sel_action && game::sel_action != 0) {
       set_color(game::cur_fg, game::cur_bg);
     }
@@ -181,12 +212,12 @@ void UI::printl(const std::string text, int x_offset, int y_offset, char type) {
     if (type == 'a') {
       game::cur_action++;
       if (game::cur_action == game::sel_action && game::sel_action != 0) {
-        set_color(UI::Pal::Bronze, UI::Pal::ArcaneBlue, 't');
+        set_color(Pal::Bronze, Pal::ArcaneBlue, 't');
         game::action_char = line[1];
       }
     }
     std::string fillend(max - line.length(), ' ');
-    std::cout << line << fillend;
+    render_buffer << line << fillend;
     if (game::cur_action == game::sel_action && game::sel_action != 0) {
       set_color(game::cur_fg, game::cur_bg);
     }
@@ -202,6 +233,6 @@ void UI::printc(const std::string text, int x_offset, int y_offset, char type) {
     int x = ((width - (int)max) / 2) + x_offset;
     set_cursor_pos(x, y++);
     std::string fillend((max - line.length()) / 2, ' ');
-    std::cout << fillend << line << fillend;
+    render_buffer << fillend << line << fillend;
   }
 }

@@ -1,59 +1,26 @@
+#include "include/build_view.h"
 #include "include/buildings.h"
-#include "include/display.h"
 #include "include/game_data.h"
-#include "include/turn_func.h"
+#include "include/home_view.h"
 #include "include/ui.h"
+#include "include/view.h"
 #include <cctype>
 #include <conio.h>
-#include <iostream>
 #include <memory>
-#include <ostream>
 #include <vector>
 using namespace std;
 
-void game_action(char action) {
-  switch (action) {
-  case 'n':
-    turn();
-    break;
-  case 'c':
-    cout << "Enter a new Growth:";
-    cin >> game::growth;
-    break;
-  case 'b':
-    cout << "What do you want to build?" << endl;
-    for (int i = 0; i < game::avai_building.size(); i++) {
-      cout << i + 1 << ". " << *game::avai_building[i] << endl;
-    }
-    game::char_choice = _getch();
-    switch (game::char_choice) {
-    case '1':
-      game::build_queue.push(make_unique<House>());
-      break;
-    default:
-      cout << "Invalid Choice";
-    }
-    Display::home();
-    break;
-  case 'r':
-    Display::home();
-    break;
-  case 'q':
-    UI::printc("Confirm Quit by pressing q?", 0, -1);
-    game::choice = _getch();
-    break;
-  default:
-    cout << "Wrong choice";
-  }
-}
-
 int main() {
   UI::init();
+  UI::set_font(L"Cascadia Code", 22, FW_BOLD);
   game::avai_building.push_back(make_unique<House>());
   game::build_slots = std::vector<std::queue<std::unique_ptr<Building>>>(3);
+  game::view_stack.push_back(std::make_unique<Home_View>());
 
-  Display::home();
+  UI::render();
+
   do {
+
     int key = _getch();
     if (key == 224 || key == 0) {
       int arrowkey = _getch();
@@ -62,17 +29,20 @@ int main() {
       } else if (arrowkey == 80) {
         game::sel_action++;
       }
-      Display::home();
-      continue;
+    } else {
+      char action;
+      if (key == '\r')
+        action = game::action_char;
+      else
+        action = tolower(key);
+
+      // Send input ONLY to the active (top-most) view
+      if (!game::view_stack.empty()) {
+        game::view_stack.back()->handle_action(action);
+      }
     }
 
-    if (key == '\r') {
-      game_action(game::action_char);
-      continue;
-    }
-
-    char action = tolower(key);
-
-    game_action(action);
+    UI::render();
   } while (game::choice != 'q');
+  UI::show_cursor();
 }
