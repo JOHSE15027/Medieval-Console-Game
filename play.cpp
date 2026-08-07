@@ -1,6 +1,5 @@
 #include "include/build_view.h"
 #include "include/buildings.h"
-#include "include/display.h"
 #include "include/game_data.h"
 #include "include/home_view.h"
 #include "include/ui.h"
