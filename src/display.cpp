@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 
+/*
 void Display::home() {
 
   game::sel_action = game::sel_action % (game::max_action + 1);
@@ -31,7 +32,8 @@ void Display::home() {
   UI::set_cursor_pos(2, 20);
   game::max_action = game::cur_action;
   game::cur_action = 0;
-}
+} */
+
 void Display::buildings_built(std::vector<Building *> built) {
   std::stringstream ss;
   for (const auto &b : built) {

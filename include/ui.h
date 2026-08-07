@@ -36,6 +36,7 @@ void update_dimensions();
 
 void init();
 void clear_buffer();
+void cleanup();
 void render();
 void set_cursor_pos(int x, int y);
 void show_cursor();

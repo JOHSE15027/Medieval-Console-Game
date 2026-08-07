@@ -1,6 +1,7 @@
 #pragma once
 #include "buildings.h"
 #include "ui.h"
+#include "update.h"
 #include "view.h"
 #include <memory>
 #include <queue>
@@ -8,6 +9,8 @@
 using namespace std;
 
 class Building;
+class View;
+class Update;
 
 namespace game {
 inline double population = 1000;
@@ -28,6 +31,7 @@ inline UI::RGB cur_fg;
 inline UI::RGB cur_bg;
 
 inline std::vector<std::unique_ptr<View>> view_stack;
+inline std::vector<std::unique_ptr<Update>> update_stack;
 inline vector<unique_ptr<Building>> avai_building;
 inline vector<unique_ptr<Building>> buildings;
 inline queue<unique_ptr<Building>> build_queue;

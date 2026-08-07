@@ -1,5 +1,4 @@
 #include "../include/turn_func.h"
-#include "../include/display.h"
 #include "../include/game_data.h"
 #include "buildings.h"
 #include <memory>
@@ -48,6 +47,5 @@ void turn() {
   update_building();
   update_population();
   update_money();
-  Display::home();
   game::counter++;
 }

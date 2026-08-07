@@ -3,10 +3,11 @@
 #include "../include/display.h"
 #include "../include/game_data.h"
 #include "../include/palette.h"
-#include "../include/turn_func.h"
+#include "../include/turn_update.h"
 #include "../include/ui.h"
 
 #include <format>
+#include <memory>
 
 void Home_View::draw() {
   // ... Put the UI::printl code from Display::home() here ...
@@ -32,7 +33,7 @@ void Home_View::draw() {
 bool Home_View ::handle_action(char action) {
   switch (action) {
   case 'n':
-    turn();
+    game::update_stack.push_back(std::make_unique<Turn_Update>());
     return true;
   case 'b':
     // Push the BuildMenu on top of the screen!

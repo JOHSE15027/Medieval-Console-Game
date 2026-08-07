@@ -30,6 +30,7 @@ void UI::init() {
   dwMode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
   SetConsoleMode(console, dwMode);
   UI::clear_buffer();
+  std::cout << "\x1b[?1049h\x1b[?25l" << std::flush;
 
   set_default_bg_color(Pal::Shadow);
   update_dimensions();
@@ -45,19 +46,32 @@ void UI::clear_buffer() {
   render_buffer << "\x1b[2J\x1b[3J\x1b[H";
 }
 
+void UI::cleanup() {
+  // 1. Return to Main Screen Buffer (?1049l)
+  // 2. Show the cursor again (?25h)
+  // 3. Reset colors (0m)
+  std::cout << "\x1b[?1049l\x1b[?25h\x1b[0m" << std::flush;
+}
+
 void UI::render() {
   auto start_time = std::chrono::high_resolution_clock::now();
+  UI::clear_buffer();
 
   game::cur_action = 0;
   game::sel_action = game::sel_action % (game::max_action + 1);
   if (game::sel_action == 0)
     game::sel_action = 1;
-
+  if (!game::update_stack.empty()) {
+    for (const auto &update : game::update_stack) {
+      update->game_action();
+    }
+  }
   // Render from bottom to top
   for (const auto &view : game::view_stack) {
     view->draw();
   }
 
+  game::update_stack.clear();
   // Action cursor logic
   game::max_action = game::cur_action;
   // Push the entire buffer to the console at once

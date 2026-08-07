@@ -28,6 +28,9 @@ bool Build_View ::handle_action(char action) {
   case 'x':
     game::view_stack.pop_back();
     return true;
+  default:
+    game::view_stack.pop_back();
+    return false;
   }
   return false;
 }
