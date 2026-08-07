@@ -1,6 +1,7 @@
 #pragma once
 #include "buildings.h"
 #include "ui.h"
+#include "view.h"
 #include <memory>
 #include <queue>
 #include <vector>
@@ -19,13 +20,14 @@ inline double production = population / 10.0;
 inline double tax = 5;
 inline int counter = 0;
 inline int cur_action = 0;
-inline int sel_action = 2;
+inline int sel_action = 0;
 inline int max_action = 0;
 inline char action_char = 'r';
 
 inline UI::RGB cur_fg;
 inline UI::RGB cur_bg;
 
+inline std::vector<std::unique_ptr<View>> view_stack;
 inline vector<unique_ptr<Building>> avai_building;
 inline vector<unique_ptr<Building>> buildings;
 inline queue<unique_ptr<Building>> build_queue;
