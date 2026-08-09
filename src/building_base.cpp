@@ -1,4 +1,4 @@
-#include "../include/buildings.h"
+#include "../include/building_base.h"
 #include "../include/game_data.h"
 
 int House::count = 0;
@@ -34,11 +34,12 @@ House::House(double c, double p, int t) : Building(c, p, t) {
 int House::getCount() const { return count; }
 int House::getLevel() const { return level; }
 void House::setProperties() {
-  setCost(game::population / 10);
+  setCost((game::population / 10) + (game::buildings.size() * 2));
   setProfit(0);
   setTime(level);
   game::money -= getCost();
-  pop_per_house = level * 250;
+  pop_per_house =
+      (level * 250) * (1 + ((game::population / game::pop_cap) * 0.4));
 }
 void House::update_build() {
   if (getTime() != 0) {

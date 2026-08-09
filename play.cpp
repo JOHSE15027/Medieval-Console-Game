@@ -1,9 +1,9 @@
-#include "include/build_view.h"
-#include "include/buildings.h"
+#include "include/building_base.h"
 #include "include/game_data.h"
-#include "include/home_view.h"
 #include "include/ui.h"
-#include "include/view.h"
+#include "include/view_base.h"
+#include "include/view_build.h"
+#include "include/view_home.h"
 #include <cctype>
 #include <conio.h>
 #include <memory>

@@ -1,5 +1,5 @@
 
-#include "view.h"
+#include "view_base.h"
 
 class Build_View : public View {
 public:

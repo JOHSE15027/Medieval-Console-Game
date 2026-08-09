@@ -1,17 +1,18 @@
 
-#include "../include/build_view.h"
-#include "../include/buildings.h"
+#include "../include/building_base.h"
 #include "../include/game_data.h"
 #include "../include/palette.h"
 #include "../include/ui.h"
+#include "../include/view_build.h"
 
 #include <sstream>
 
 void Build_View::draw() {
   std::stringstream ss;
 
-  UI::printl("What do you want to build?", 0, -2);
+  UI::printl("What do you want to build?", 0, -1);
   for (int i = 0; i < game::avai_building.size(); i++) {
+    (*game::avai_building[i]).setProperties();
     ss << ' ' << i + 1 << ". " << *game::avai_building[i] << '\n';
   }
   UI::printl(ss.str(), 5, -1, 'a');

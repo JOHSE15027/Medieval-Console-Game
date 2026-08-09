@@ -147,6 +147,30 @@ bool UI::set_font(const wchar_t *font_name, short font_height,
   return result != 0;
 }
 
+bool UI::set_font(Font &font) {
+  CONSOLE_FONT_INFOEX cfi;
+
+  // CRITICAL: cbSize MUST be set to sizeof(CONSOLE_FONT_INFOEX),
+  // otherwise SetCurrentConsoleFontEx will fail silently!
+  cfi.cbSize = sizeof(CONSOLE_FONT_INFOEX);
+  cfi.nFont = 0;
+  cfi.dwFontSize.X = 0; // Let Windows calculate character width automatically
+  cfi.dwFontSize.Y = font.font_height; // Character height in pixels
+  cfi.FontFamily = FF_DONTCARE;
+  cfi.FontWeight = font.font_weight; // e.g., FW_NORMAL (400) or FW_BOLD (700)
+
+  // Copy the font face name into the wide-character array
+  wcscpy_s(cfi.FaceName, font.font_name);
+
+  // Apply the font to the console handle
+  BOOL result = SetCurrentConsoleFontEx(console, FALSE, &cfi);
+
+  if (result) {
+    update_dimensions();
+  }
+
+  return result != 0;
+}
 static std::vector<std::string> get_lines(const std::string &text) {
   std::vector<std::string> lines;
   std::stringstream ss(text);
@@ -232,7 +256,28 @@ void UI::printc(const std::string text, int x_offset, int y_offset, char type) {
   for (const auto &line : lines) {
     int x = ((width - (int)max) / 2) + x_offset;
     set_cursor_pos(x, y++);
-    std::string fillend((max - line.length()) / 2, ' ');
-    render_buffer << fillend << line << fillend;
+
+    if (type == 'a') {
+      game::cur_action++;
+      if (game::cur_action == game::sel_action && game::sel_action != 0) {
+        set_color(Pal::Bronze, Pal::ArcaneBlue, 't');
+        game::action_char = line[1];
+      }
+    }
+
+    int total_pad = max - line.length();
+    int left_pad = total_pad / 2;
+    int right_pad = total_pad - left_pad; // Absorbs the odd remainder
+
+    std::string fill_left(left_pad, ' ');
+    std::string fill_right(right_pad, ' ');
+
+    render_buffer << fill_left << line << fill_right;
+
+    if (game::cur_action == game::sel_action && game::sel_action != 0) {
+      set_color(game::cur_fg, game::cur_bg);
+    }
   }
 }
+void UI::print(const std::string text, print_coord coord, text_align t_align,
+               int x_offset, int y_offset, char type) {}

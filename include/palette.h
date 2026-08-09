@@ -1,4 +1,8 @@
+#pragma once
+
 #include <ui.h>
+#include <unordered_map>
+#include <wingdi.h>
 using namespace UI;
 
 namespace Pal {
@@ -32,3 +36,56 @@ constexpr RGB Epic = {150, 60, 220};      // Purple
 constexpr RGB Legendary = {245, 140, 20}; // Orange / Amber
 
 } // namespace Pal
+
+inline const std::unordered_map<std::string, StyleCode> font_mod_map = {
+    {"bold", {"\x1b[1m", "\x1b[22m"}},
+    {"dim", {"\x1b[2m", "\x1b[22m"}},
+    {"italic", {"\x1b[3m", "\x1b[23m"}},
+    {"underline", {"\x1b[4m", "\x1b[24m"}},
+    {"double_line", {"\x1b[21m", "\x1b[24m"}},
+    {"blink", {"\x1b[5m", "\x1b[25m"}},
+    {"inverse", {"\x1b[7m", "\x1b[27m"}},
+    {"hidden", {"\x1b[8m", "\x1b[28m"}},
+    {"strikethrough", {"\x1b[9m", "\x1b[29m"}},
+    {"overline", {"\x1b[53m", "\x1b[55m"}}};
+
+class Theme {
+  static Font cur_font;
+
+private:
+  Font theme_font;
+  std::unordered_map<print_type, Color> theme_color_map;
+  print_type cur_type;
+
+public:
+  Theme() : theme_font({L"Cascadia Code", 22, FW_BOLD}) {}
+  Theme(const wchar_t *font = L"Cascadia Code") : theme_font(font) {}
+  Theme(std::unordered_map<print_type, Color> &map,
+        const wchar_t *font = L"Cascadia Code")
+      : theme_font(font), theme_color_map(map) {}
+
+  const Color &get_color(print_type type) const {
+    auto it = theme_color_map.find(type);
+    return it->second;
+  }
+
+  bool set_theme_font() {
+    if (cur_font.font_name == theme_font.font_name &&
+        cur_font.font_height == theme_font.font_height &&
+        cur_font.font_weight == theme_font.font_weight) {
+      return false;
+    }
+    UI::set_font(theme_font);
+    return true;
+  }
+
+  bool set_theme(print_type type) {
+    if (cur_type == type) {
+      return false;
+    }
+    cur_type = type;
+    Color c = get_color(type);
+    set_color(c.fg, c.bg);
+    return true;
+  }
+};

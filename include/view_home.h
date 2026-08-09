@@ -1,4 +1,6 @@
-#include "view.h"
+#pragma once
+
+#include "view_base.h"
 
 class Home_View : public View {
 public:

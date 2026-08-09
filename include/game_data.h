@@ -1,8 +1,8 @@
 #pragma once
-#include "buildings.h"
+#include "building_base.h"
 #include "ui.h"
-#include "update.h"
-#include "view.h"
+#include "update_base.h"
+#include "view_base.h"
 #include <memory>
 #include <queue>
 #include <vector>

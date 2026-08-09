@@ -1,6 +1,6 @@
 #include "../include/turn_func.h"
+#include "../include/building_base.h"
 #include "../include/game_data.h"
-#include "buildings.h"
 #include <memory>
 #include <queue>
 #include <vector>
