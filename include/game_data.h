@@ -23,7 +23,7 @@ inline double production = population / 10.0;
 inline double tax = 5;
 inline int counter = 0;
 inline int cur_action = 0;
-inline int sel_action = 0;
+inline int sel_action = 1;
 inline int max_action = 0;
 inline char action_char = 'r';
 

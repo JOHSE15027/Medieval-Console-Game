@@ -41,5 +41,6 @@ void Display::buildings_built(std::vector<Building *> built) {
     ss << "\n";
   }
   std::string builts = "Building finished:\n" + ss.str();
-  UI::printc(builts, 0, -1);
+  UI::print(builts, UI::Print_COORD::MiddleCenter, UI::Text_Align::Center, 0, 0,
+            UI::Print_Type::Notification);
 };

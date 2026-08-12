@@ -54,28 +54,78 @@ void UI::cleanup() {
 }
 
 void UI::render() {
-  auto start_time = std::chrono::high_resolution_clock::now();
-  UI::clear_buffer();
 
-  game::cur_action = 0;
-  game::sel_action = game::sel_action % (game::max_action + 1);
-  if (game::sel_action == 0)
-    game::sel_action = 1;
+  std::cout << render_buffer.str() << std::flush;
+  hide_cursor();
+}
+
+void UI::build_render_queue() {
+
   if (!game::update_stack.empty()) {
     for (const auto &update : game::update_stack) {
       update->game_action();
     }
   }
-  // Render from bottom to top
+  game::update_stack.clear();
   for (const auto &view : game::view_stack) {
     view->draw();
   }
+}
 
-  game::update_stack.clear();
-  // Action cursor logic
+void UI::buffer_render_queue() {
+  for (auto &[print_coord, blocks] : render_queue) {
+    if (blocks.empty())
+      continue;
+    int x_start = resolve_x_start(print_coord % 3);
+    int y_start = resolve_y_start(print_coord / 3);
+    int x_cur = 0, y_cur = 0;
+    for (auto &block : blocks) {
+      cur_theme.set_theme(block.type);
+      auto lines = get_lines(block.text);
+      int max = max_length(lines);
+      x_cur = (!x_cur) ? resolve_x_cur(print_coord % 3, x_start, max, block)
+                       : x_cur;
+      y_cur = (!y_cur)
+                  ? resolve_y_cur(print_coord / 3, y_start, lines.size(), block)
+                  : y_cur;
+      for (std::string line : lines) {
+        if (block.type == Print_Type::Action) {
+          game::cur_action++;
+          if (game::sel_action == game::cur_action) {
+            cur_theme.set_theme(Print_Type::Selected);
+            game::action_char = line[1];
+          }
+        }
+        set_cursor_pos(x_cur, y_cur++);
+        align_text(line, max, block.t_align, block.x_offset);
+        render_buffer << line;
+        if (block.type == Print_Type::Action &&
+            game::sel_action == game::cur_action) {
+          cur_theme.set_theme(block.type);
+        }
+      }
+    }
+  }
+  render_queue.clear();
+}
+
+void UI::render_frame() {
+  auto start_time = std::chrono::high_resolution_clock::now();
+  UI::clear_buffer();
+
+  game::cur_action = 0;
+  if (game::sel_action <= 0)
+    game::sel_action = game::max_action;
+  game::sel_action = game::sel_action % (game::max_action + 1);
+  if (game::sel_action <= 0) {
+    game::sel_action = 1;
+  }
+
+  build_render_queue();
+  buffer_render_queue();
+  render();
+
   game::max_action = game::cur_action;
-  // Push the entire buffer to the console at once
-  std::cout << render_buffer.str() << std::flush;
 
   auto end_time = std::chrono::high_resolution_clock::now();
   auto duration = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -171,7 +221,7 @@ bool UI::set_font(Font &font) {
 
   return result != 0;
 }
-static std::vector<std::string> get_lines(const std::string &text) {
+std::vector<std::string> UI::get_lines(const std::string &text) {
   std::vector<std::string> lines;
   std::stringstream ss(text);
   std::string line;
@@ -181,18 +231,43 @@ static std::vector<std::string> get_lines(const std::string &text) {
   return lines;
 }
 
-static int resolve_y(int y_offset, int total_lines, int height) {
-  if (y_offset == -1) { // Center align
-    return (height - total_lines) / 2;
-  } else if (y_offset == -2) { // Bottom align
-    return height - total_lines;
-  } else if (y_offset >= 0 && y_offset < height) {
-    return y_offset;
+int UI::resolve_x_start(int x_coord) {
+  if (x_coord == 1) { // Center align
+    return width / 2;
+  } else if (x_coord == 2) { // Right align
+    return width;
   }
-  return 0; // Default fallback
+  return 1; // Left align
 }
 
-static int max_length(const std::vector<std::string> &lines) {
+int UI::resolve_y_start(int y_coord) {
+  if (y_coord == 1) { // Middle align
+    return height / 2;
+  } else if (y_coord == 2) { // Bottom align
+    return height;
+  }
+  return 1; // Default fallback
+}
+
+int UI::resolve_x_cur(int x_coord, int x_start, int max, Print_Block &block) {
+  if (x_coord == 2) {
+    return x_start - max - block.x_offset;
+  } else if (x_coord == 1) {
+    return x_start - (max / 2) - block.x_offset;
+  }
+  return x_start;
+}
+
+int UI::resolve_y_cur(int y_coord, int y_start, int max, Print_Block &block) {
+  if (y_coord == 2) {
+    return y_start - max - block.y_offset;
+  } else if (y_coord == 1) {
+    return y_start - (max / 2) + block.y_offset;
+  }
+  return y_start + block.y_offset;
+}
+
+int UI::max_length(const std::vector<std::string> &lines) {
   int max = 0;
   for (const auto &line : lines) {
     if (max < line.length()) {
@@ -201,83 +276,26 @@ static int max_length(const std::vector<std::string> &lines) {
   }
   return max;
 }
-
-void UI::printr(const std::string text, int x_offset, int y_offset, char type) {
-  std::vector<std::string> lines = get_lines(text);
-  int y = resolve_y(y_offset, lines.size(), height);
-  int max = max_length(lines);
-
-  for (const auto &line : lines) {
-    int x = width - max + x_offset;
-    set_cursor_pos(x, y++);
-    if (type == 'a') {
-      game::cur_action++;
-      if (game::cur_action == game::sel_action && game::sel_action != 0) {
-        set_color(Pal::Bronze, Pal::ArcaneBlue, 't');
-        game::action_char = line[1];
-      }
-    }
-    std::string fillend(max - line.length(), ' ');
-    render_buffer << line << fillend;
-    if (game::cur_action == game::sel_action && game::sel_action != 0) {
-      set_color(game::cur_fg, game::cur_bg);
-    }
-  }
-}
-
-void UI::printl(const std::string text, int x_offset, int y_offset, char type) {
-  std::vector<std::string> lines = get_lines(text);
-  int y = resolve_y(y_offset, lines.size(), height);
-  int max = max_length(lines);
-
-  for (const auto &line : lines) {
-    int x = x_offset;
-    set_cursor_pos(x, y++);
-    if (type == 'a') {
-      game::cur_action++;
-      if (game::cur_action == game::sel_action && game::sel_action != 0) {
-        set_color(Pal::Bronze, Pal::ArcaneBlue, 't');
-        game::action_char = line[1];
-      }
-    }
-    std::string fillend(max - line.length(), ' ');
-    render_buffer << line << fillend;
-    if (game::cur_action == game::sel_action && game::sel_action != 0) {
-      set_color(game::cur_fg, game::cur_bg);
-    }
-  }
-}
-
-void UI::printc(const std::string text, int x_offset, int y_offset, char type) {
-  std::vector<std::string> lines = get_lines(text);
-  int y = resolve_y(y_offset, lines.size(), height);
-  int max = max_length(lines);
-
-  for (const auto &line : lines) {
-    int x = ((width - (int)max) / 2) + x_offset;
-    set_cursor_pos(x, y++);
-
-    if (type == 'a') {
-      game::cur_action++;
-      if (game::cur_action == game::sel_action && game::sel_action != 0) {
-        set_color(Pal::Bronze, Pal::ArcaneBlue, 't');
-        game::action_char = line[1];
-      }
-    }
-
+void UI::align_text(std::string &line, int max, Text_Align align,
+                    int x_offset) {
+  if (align == Text_Align::Left) {
+    std::string fill_left(x_offset, ' ');
+    std::string fill_right(max - line.length(), ' ');
+    line = fill_left + line + fill_right;
+  } else if (align == Text_Align::Center) {
     int total_pad = max - line.length();
-    int left_pad = total_pad / 2;
-    int right_pad = total_pad - left_pad; // Absorbs the odd remainder
-
-    std::string fill_left(left_pad, ' ');
-    std::string fill_right(right_pad, ' ');
-
-    render_buffer << fill_left << line << fill_right;
-
-    if (game::cur_action == game::sel_action && game::sel_action != 0) {
-      set_color(game::cur_fg, game::cur_bg);
-    }
+    std::string fill_left((total_pad / 2) + x_offset, ' ');
+    std::string fill_right(total_pad - (total_pad / 2), ' ');
+    line = fill_left + line + fill_right;
+  } else if (align == Text_Align::Right) {
+    std::string fill_left(x_offset + (max - line.length()), ' ');
+    std::string fill_right(0, ' ');
+    line = fill_left + line + fill_right;
   }
 }
-void UI::print(const std::string text, print_coord coord, text_align t_align,
-               int x_offset, int y_offset, char type) {}
+
+void UI::print(const std::string text, Print_COORD coord, Text_Align t_align,
+               int x_offset, int y_offset, Print_Type type) {
+  render_queue[coord].push_back(
+      Print_Block{std::move(text), type, t_align, x_offset, y_offset});
+}

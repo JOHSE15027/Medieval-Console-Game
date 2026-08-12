@@ -50,42 +50,72 @@ inline const std::unordered_map<std::string, StyleCode> font_mod_map = {
     {"overline", {"\x1b[53m", "\x1b[55m"}}};
 
 class Theme {
-  static Font cur_font;
+  inline static Font cur_theme_font;
+  inline static std::unordered_map<Print_Type, Color> cur_theme_color;
+  inline static StyleCode cur_mod;
 
 private:
   Font theme_font;
-  std::unordered_map<print_type, Color> theme_color_map;
-  print_type cur_type;
+  std::unordered_map<Print_Type, Color> theme_color_map;
+  Print_Type cur_type;
 
 public:
-  Theme() : theme_font({L"Cascadia Code", 22, FW_BOLD}) {}
-  Theme(const wchar_t *font = L"Cascadia Code") : theme_font(font) {}
-  Theme(std::unordered_map<print_type, Color> &map,
-        const wchar_t *font = L"Cascadia Code")
-      : theme_font(font), theme_color_map(map) {}
+  Theme();
+  Theme(Font &font);
+  Theme(const std::unordered_map<Print_Type, Color> &map,
+        const Font &font = {L"Cascadia Code", 22, FW_BOLD});
 
-  const Color &get_color(print_type type) const {
-    auto it = theme_color_map.find(type);
-    return it->second;
-  }
+  const Color &get_color(Print_Type type) const;
 
-  bool set_theme_font() {
-    if (cur_font.font_name == theme_font.font_name &&
-        cur_font.font_height == theme_font.font_height &&
-        cur_font.font_weight == theme_font.font_weight) {
-      return false;
-    }
-    UI::set_font(theme_font);
-    return true;
-  }
-
-  bool set_theme(print_type type) {
-    if (cur_type == type) {
-      return false;
-    }
-    cur_type = type;
-    Color c = get_color(type);
-    set_color(c.fg, c.bg);
-    return true;
-  }
+  bool set_theme_font();
+  bool set_theme_colour(Print_Type type);
+  bool set_theme(Print_Type type);
 };
+
+inline const std::unordered_map<Print_Type, Color> color_map_default = {
+    // Standard terminal text (Render Time, CLI prompt, general stats)
+    {Print_Type::Default,
+     {.fg = {.r = 220, .g = 220, .b = 220},
+      .bg = {.r = 12, .g = 10, .b = 15},
+      .style_code = {}}},
+
+    // Top-Left Bar (Population / Money / Buildings Built) -> Dark Crimson BG +
+    // Gold Text
+    {Print_Type::Resource,
+     {.fg = {.r = 225, .g = 180, .b = 35},
+      .bg = {.r = 100, .g = 10, .b = 0},
+      .style_code = font_mod_map.at("bold")}},
+
+    // Bottom-Right Action Menu (n -> Next Turn, etc.) -> Soft Parchment BG +
+    // Purple Text
+    {Print_Type::Action,
+     {.fg = {.r = 120, .g = 70, .b = 210},
+      .bg = {.r = 235, .g = 215, .b = 172},
+      .style_code = {}}},
+
+    // Highlighted Menu Selection (b -> Build) -> Vibrant Blue BG + Gold Text
+    {Print_Type::Selected,
+     {.fg = {.r = 225, .g = 180, .b = 35},
+      .bg = {.r = 25, .g = 100, .b = 210},
+      .style_code = font_mod_map.at("bold")}},
+
+    // Central Popups (Building finished notification) -> Soft Parchment BG +
+    // Vibrant Purple Text
+    {Print_Type::Notification,
+     {.fg = {.r = 148, .g = 76, .b = 230},
+      .bg = {.r = 235, .g = 215, .b = 172},
+      .style_code = font_mod_map.at("bold")}},
+
+    // Critical Alerts / Errors
+    {Print_Type::Warning,
+     {.fg = {.r = 230, .g = 40, .b = 40},
+      .bg = {.r = 12, .g = 10, .b = 15},
+      .style_code = font_mod_map.at("bold")}},
+
+    // Inactive / Disabled items
+    {Print_Type::Disabled,
+     {.fg = {.r = 110, .g = 110, .b = 110},
+      .bg = {.r = 12, .g = 10, .b = 15},
+      .style_code = font_mod_map.at("dim")}}};
+
+inline Theme cur_theme(color_map_default);
