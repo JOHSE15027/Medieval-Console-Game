@@ -1,8 +1,7 @@
 
-#include "../include/build_view.h"
-#include "../include/buildings.h"
+#include "../include/view_build.h"
+#include "../include/building_base.h"
 #include "../include/game_data.h"
-#include "../include/palette.h"
 #include "../include/ui.h"
 
 #include <sstream>
@@ -10,12 +9,14 @@
 void Build_View::draw() {
   std::stringstream ss;
 
-  UI::printl("What do you want to build?", 0, -2);
+  UI::print("What do you want to build?", UI::MiddleCenter,
+            UI::Text_Align::Center);
   for (int i = 0; i < game::avai_building.size(); i++) {
+    (*game::avai_building[i]).setProperties();
     ss << ' ' << i + 1 << ". " << *game::avai_building[i] << '\n';
   }
-  UI::printl(ss.str(), 5, -1, 'a');
-  UI::set_cursor_pos(2, 20);
+  UI::print(ss.str(), UI::Print_COORD::MiddleCenter, UI::Text_Align::Center, 0,
+            0, UI::Print_Type::Action);
 }
 
 bool Build_View ::handle_action(char action) {

@@ -1,8 +1,8 @@
 #pragma once
-#include "buildings.h"
+#include "building_base.h"
 #include "ui.h"
-#include "update.h"
-#include "view.h"
+#include "update_base.h"
+#include "view_base.h"
 #include <memory>
 #include <queue>
 #include <vector>
@@ -23,7 +23,7 @@ inline double production = population / 10.0;
 inline double tax = 5;
 inline int counter = 0;
 inline int cur_action = 0;
-inline int sel_action = 0;
+inline int sel_action = 1;
 inline int max_action = 0;
 inline char action_char = 'r';
 

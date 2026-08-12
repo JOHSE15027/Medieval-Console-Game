@@ -1,9 +1,9 @@
-#include "include/build_view.h"
-#include "include/buildings.h"
+#include "include/all_building.h"
+#include "include/all_update.h"
+#include "include/all_view.h"
 #include "include/game_data.h"
-#include "include/home_view.h"
+#include "include/palette.h"
 #include "include/ui.h"
-#include "include/view.h"
 #include <cctype>
 #include <conio.h>
 #include <memory>
@@ -12,12 +12,12 @@ using namespace std;
 
 int main() {
   UI::init();
-  UI::set_font(L"Cascadia Code", 22, FW_BOLD);
+  cur_theme.set_theme(UI::Print_Type::Default);
   game::avai_building.push_back(make_unique<House>());
-  game::build_slots = std::vector<std::queue<std::unique_ptr<Building>>>(3);
+  game::build_slots = std::vector<std::queue<std::unique_ptr<Building>>>(2);
   game::view_stack.push_back(std::make_unique<Home_View>());
 
-  UI::render();
+  UI::render_frame();
 
   do {
 
@@ -42,7 +42,7 @@ int main() {
       }
     }
 
-    UI::render();
+    UI::render_frame();
   } while (game::choice != 'q');
   UI::show_cursor();
 }
